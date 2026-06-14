@@ -1,9 +1,12 @@
 name: Deploy Pipeline
 
+# Disabled by default - enable when ready to deploy
+# Remove the 'workflow_dispatch' line and uncomment 'push' when ready
 on:
-  push:
-    branches: [main]
-    tags: ['v*']
+  workflow_dispatch:  # Manual trigger only
+  # push:
+  #   branches: [main]
+  #   tags: ['v*']
 
 env:
   REGISTRY: ghcr.io
@@ -12,7 +15,6 @@ env:
 jobs:
   deploy-backend:
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@v4
 
@@ -21,13 +23,20 @@ jobs:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
           RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
         run: |
+          if [ -z "$RENDER_API_KEY" ] || [ -z "$RENDER_SERVICE_ID" ]; then
+            echo "::notice::Skipping backend deployment - secrets not configured"
+            echo "To enable deployment:"
+            echo "1. Go to GitHub repo Settings > Secrets and variables > Actions"
+            echo "2. Add RENDER_API_KEY and RENDER_SERVICE_ID"
+            echo "3. Uncomment the 'push' trigger in deploy.yml"
+            exit 0
+          fi
           curl -X POST "https://api.render.com/v1/services/$RENDER_SERVICE_ID/deploys" \
             -H "Authorization: Bearer $RENDER_API_KEY" \
             -H "Content-Type: application/json"
 
   deploy-frontend:
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@v4
 
@@ -48,5 +57,13 @@ jobs:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::notice::Skipping frontend deployment - VERCEL_TOKEN not configured"
+            echo "To enable deployment:"
+            echo "1. Go to GitHub repo Settings > Secrets and variables > Actions"
+            echo "2. Add VERCEL_TOKEN, VERCEL_ORG_ID, and VERCEL_PROJECT_ID"
+            echo "3. Uncomment the 'push' trigger in deploy.yml"
+            exit 0
+          fi
           cd frontend
           npx vercel --prod --token=$VERCEL_TOKEN
