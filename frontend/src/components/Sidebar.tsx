@@ -135,9 +135,10 @@ export default function Sidebar({ isOpen }: SidebarProps) {
         </button>
 
         {/* Context menu */}
-        <AnimatePresence>
+        <AnimatePresence mode="wait">
           {menuFor === session.id && (
             <motion.div
+              key={`menu-${session.id}`}
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
@@ -169,15 +170,17 @@ export default function Sidebar({ isOpen }: SidebarProps) {
   }
 
   return (
-    <AnimatePresence initial={false}>
-      {isOpen && (
-        <motion.aside
-          initial={{ width: 0, opacity: 0 }}
-          animate={{ width: 280, opacity: 1 }}
-          exit={{ width: 0, opacity: 0 }}
-          transition={{ duration: 0.2 }}
-          className="bg-cgpt-sidebar border-r border-cgpt-border flex flex-col h-full overflow-hidden flex-shrink-0"
-        >
+    <>
+      <AnimatePresence initial={false}>
+        {isOpen && (
+          <motion.aside
+            key="sidebar"
+            initial={{ width: 0, opacity: 0 }}
+            animate={{ width: 280, opacity: 1 }}
+            exit={{ width: 0, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="bg-cgpt-sidebar border-r border-cgpt-border flex flex-col h-full overflow-hidden flex-shrink-0"
+          >
           <div className="w-[280px] flex flex-col h-full">
             {/* Header */}
             <div className="p-3 border-b border-cgpt-border">
@@ -286,9 +289,10 @@ export default function Sidebar({ isOpen }: SidebarProps) {
             </div>
           </div>
         </motion.aside>
-      )}
+        )}
+      </AnimatePresence>
       <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
       <DocumentsPanel open={docsOpen} onClose={() => setDocsOpen(false)} refreshKey={docsRefresh} />
-    </AnimatePresence>
+    </>
   )
 }
